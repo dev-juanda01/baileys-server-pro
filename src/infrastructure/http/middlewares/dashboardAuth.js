@@ -88,7 +88,8 @@ function requireDashboardSession(req, res, next) {
     }
     const session = readSession(req);
     if (!session) {
-        return res.redirect("/login.html");
+        // Relativo para conservar el prefijo del proxy (p. ej. /webhook/login.html).
+        return res.redirect("login.html");
     }
     req.dashboardUser = session.username;
     next();

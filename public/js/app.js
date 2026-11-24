@@ -1172,7 +1172,7 @@ function openNewInstanceModal() {
 document.getElementById("btn-logout").addEventListener("click", async () => {
     if (!confirm("¿Cerrar sesión del dashboard?")) return;
     await Api.logout();
-    window.location.href = "/login.html";
+    window.location.href = apiUrl("/login.html");
 });
 
 document.getElementById("btn-api-key").addEventListener("click", async () => {
@@ -1325,7 +1325,7 @@ function renderLogsTab() {
     };
 
     const es = new EventSource(
-        `/api/logs/stream?session=${encodeURIComponent(state.selectedId)}`
+        apiUrl(`/api/logs/stream?session=${encodeURIComponent(state.selectedId)}`)
     );
     es.onopen = () => {
         dot.className = "status-dot open";

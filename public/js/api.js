@@ -1,7 +1,13 @@
-const API_BASE_URL = window.location.origin;
+// El panel puede servirse detrás de un proxy con prefijo (p. ej. /webhook/), así
+// que las rutas se resuelven contra el directorio de la página y no contra el origen.
+const API_BASE_URL = new URL(".", window.location.href);
+
+function apiUrl(path) {
+    return new URL(path.replace(/^\//, ""), API_BASE_URL).toString();
+}
 
 async function request(path, options = {}) {
-    const response = await fetch(`${API_BASE_URL}${path}`, options);
+    const response = await fetch(apiUrl(path), options);
     let data;
     try {
         data = await response.json();
