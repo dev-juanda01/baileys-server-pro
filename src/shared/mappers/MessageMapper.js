@@ -7,7 +7,9 @@
 export const normalizeMetaMessage = (metaMsg) => {
     // Extract common properties from the Meta message object.
     const type = metaMsg.type;
-    const from = metaMsg.from;
+    // Users who hide their number (WhatsApp usernames) arrive without `from`,
+    // identified only by their business-scoped user id (BSUID, e.g. "CO.123…").
+    const from = metaMsg.from || metaMsg.from_user_id;
     const id = metaMsg.id;
     const timestamp = metaMsg.timestamp;
     const pushName = "";

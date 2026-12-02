@@ -24,18 +24,18 @@ class MetaController {
                     for (const change of entry.changes) {
 
                         // Mensajes entrantes de usuarios
+                        // Mensajes entrantes de usuarios (Meta puede agrupar varios en un aviso)
                         if (change.value.messages) {
-                            const message = change.value.messages[0];
-
-                            if (change.value.contacts) {
-                                message.contacts = change.value.contacts;
-                            }
-
                             const phoneId = change.value.metadata.phone_number_id;
                             const session = this.findSessionByPhoneId(phoneId);
 
                             if (session && session.constructor.name === "MetaProvider") {
-                                session.onMessageReceived(message);
+                                for (const message of change.value.messages) {
+                                    if (change.value.contacts) {
+                                        message.contacts = change.value.contacts;
+                                    }
+                                    session.onMessageReceived(message);
+                                }
                             }
                         }
 

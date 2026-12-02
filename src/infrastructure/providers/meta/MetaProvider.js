@@ -47,6 +47,15 @@ class MetaProvider extends MixinBuilder.with(MetaTemplatesMixin) {
     // --- RECEPCIÓN DE MENSAJES (WEBHOOK) ---
     async onMessageReceived(metaMsg) {
         if (!this.webhookUrl) return;
+        // Without a phone or a BSUID the sender can't be identified nor answered:
+        // forwarding it would create a client called "undefined".
+        if (!metaMsg.from && !metaMsg.from_user_id) {
+            logger.warn(
+                { type: metaMsg.type, keys: Object.keys(metaMsg), contactKeys: Object.keys(metaMsg.contacts?.[0] ?? {}) },
+                `[${this.sessionId}] [Meta] Mensaje sin remitente (ni from ni from_user_id), se descarta.`
+            );
+            return;
+        }
         logger.info(`[${this.sessionId}] [Meta] Mensaje recibido, encolando.`);
         this.webhookQueue.push({ rawMessage: metaMsg, retryCount: 0 });
         this.processWebhookQueue();
@@ -82,7 +91,10 @@ class MetaProvider extends MixinBuilder.with(MetaTemplatesMixin) {
                     message: {
                         id: baileysFormatMsg.key.id,
                         from: baileysFormatMsg.key.remoteJid,
-                        senderName: metaMsg.contacts?.[0]?.profile?.name || "",
+                        senderName: this._senderContact(metaMsg)?.profile?.name || "",
+                        // Phone (when shared) and BSUID of the sender, kept apart for the client record.
+                        phone: metaMsg.from || null,
+                        userId: metaMsg.from_user_id || this._senderContact(metaMsg)?.user_id || null,
                         ...extractedData,
                     },
                 };
@@ -306,14 +318,33 @@ class MetaProvider extends MixinBuilder.with(MetaTemplatesMixin) {
         });
     }
 
+    /**
+     * Contact entry of the message sender: the one matching its phone or BSUID,
+     * or the first one when Meta sends a single contact.
+     */
+    _senderContact(metaMsg) {
+        const contacts = metaMsg.contacts ?? [];
+        return contacts.find((c) => (metaMsg.from && c.wa_id === metaMsg.from)
+            || (metaMsg.from_user_id && c.user_id === metaMsg.from_user_id)) ?? contacts[0];
+    }
+
+    /**
+     * Recipient fields for the Cloud API: a phone goes in `to` (digits only);
+     * a business-scoped user id (BSUID, has letters, e.g. "CO.123…") goes in `recipient`.
+     */
+    static recipientFields(recipient) {
+        const target = String(recipient ?? "").split("@")[0].trim();
+        if (/[a-z]/i.test(target)) return { recipient: target };
+        return { to: target.replace(/\D/g, "") };
+    }
+
     async _sendPayload(recipient, body) {
-        const cleanNumber = recipient.replace(/\D/g, "");
         const url = `${this.baseUrl}/${this.config.phoneId}/messages`;
 
         const payload = {
             messaging_product: "whatsapp",
             recipient_type: "individual",
-            to: cleanNumber,
+            ...MetaProvider.recipientFields(recipient),
             ...body,
         };
 
