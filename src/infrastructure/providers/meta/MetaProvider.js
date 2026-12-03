@@ -335,6 +335,14 @@ class MetaProvider extends MixinBuilder.with(MetaTemplatesMixin) {
      */
     static recipientFields(recipient) {
         const target = String(recipient ?? "").split("@")[0].trim();
+        // A missing contact upstream arrives stringified ("undefined"); Meta only
+        // answers "(#100) Invalid parameter", so reject it here with a clear 400.
+        if (!target || /^(undefined|null)$/i.test(target)) {
+            const message = `Destinatario inválido: "${target}". El contacto no tiene teléfono ni BSUID.`;
+            const error = new Error(message);
+            error.response = { status: 400, data: { error: { code: "INVALID_RECIPIENT", message } } };
+            throw error;
+        }
         if (/[a-z]/i.test(target)) return { recipient: target };
         return { to: target.replace(/\D/g, "") };
     }
