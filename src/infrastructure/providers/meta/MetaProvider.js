@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import axios from "axios";
 import { MixinBuilder } from "mixin-support";
 import logger from "../../../shared/logger.js";
+import { describeError, errorDetails } from "../../../shared/errorDetails.js";
 import { normalizeMetaMessage } from "../../../shared/mappers/MessageMapper.js";
 import { sendEmailAlert } from "../../../shared/notification.js";
 import { MetaTemplatesMixin } from "./MetaTemplatesMixin.js";
@@ -225,10 +226,10 @@ class MetaProvider extends MixinBuilder.with(MetaTemplatesMixin) {
 
             return response.data.id;
         } catch (error) {
-            console.error("META ERROR [uploadMedia]:");
-            console.error(error.response?.data);
-            console.error(error.response?.status);
-            console.error(error.message);
+            logger.error(
+                { error: errorDetails(error) },
+                `[${this.sessionId}] [Meta] Error al enviar a Meta (uploadMedia): ${describeError(error)}`
+            );
             throw error;
         }
     }
@@ -357,10 +358,10 @@ class MetaProvider extends MixinBuilder.with(MetaTemplatesMixin) {
             });
             return response.data;
         } catch (error) {
-            console.error("META ERROR [_sendPayload]:");
-            console.error(error.response?.data);
-            console.error(error.response?.status);
-            console.error(error.message);
+            logger.error(
+                { error: errorDetails(error) },
+                `[${this.sessionId}] [Meta] Error al enviar a Meta (_sendPayload): ${describeError(error)}`
+            );
             throw error;
         }
     }

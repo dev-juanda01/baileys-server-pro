@@ -11,6 +11,7 @@ import { Boom } from "@hapi/boom";
 
 import logger from "../../../shared/logger.js";
 import { sendEmailAlert } from "../../../shared/notification.js";
+import { errorDetails } from "../../../shared/errorDetails.js";
 
 /**
  * @class BaileysProvider
@@ -81,7 +82,7 @@ class BaileysProvider {
             // Save credentials whenever they are updated.
             this.sock.ev.on("creds.update", saveCreds);
         } catch (error) {
-            logger.error({ error }, `[${this.sessionId}] Error Init Baileys`);
+            logger.error({ error: errorDetails(error) }, `[${this.sessionId}] Error Init Baileys`);
             this.status = "error";
         }
     }

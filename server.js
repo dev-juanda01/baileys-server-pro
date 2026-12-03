@@ -26,7 +26,9 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
-app.use(morgan("dev"));
+// Only failed requests: logging every successful send and dashboard poll
+// filled the container log without adding information.
+app.use(morgan("dev", { skip: (req, res) => res.statusCode < 400 }));
 
 // The dashboard's HTML entrypoint requires a logged-in session; static
 // assets (css/js/login.html) stay reachable below so the login screen itself
