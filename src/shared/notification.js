@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import logger from './logger.js';
+import { errorDetails } from "./errorDetails.js";
 
 let transporter;
 
@@ -41,6 +42,6 @@ export const sendEmailAlert = async (subject, body) => {
         });
         logger.info(`Alerta por email enviada exitosamente a ${process.env.EMAIL_NOTIFY_TO}`);
     } catch (error) {
-        logger.error({ error }, 'Error CRÍTICO: No se pudo enviar la alerta por email.');
+        logger.error({ error: errorDetails(error) }, 'Error CRÍTICO: No se pudo enviar la alerta por email.');
     }
 };

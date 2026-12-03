@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import SessionService from "../../../domain/services/SessionService.js";
 import logger from "../../../shared/logger.js";
+import { errorDetails } from "../../../shared/errorDetails.js";
 
 class SessionController {
     /**
@@ -15,7 +16,7 @@ class SessionController {
             const sessions = SessionService.listSessions();
             res.status(200).json({ success: true, data: sessions });
         } catch (error) {
-            logger.error({ error }, "Error listing sessions");
+            logger.error({ error: errorDetails(error) }, "Error listing sessions");
             res.status(500).json({ success: false, error: error.message });
         }
     }
@@ -47,7 +48,7 @@ class SessionController {
                 sessionId: sessionId,
             });
         } catch (error) {
-            logger.error({ error }, `Error al iniciar la sesión ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error al iniciar la sesión ${sessionId}`);
             res.status(500).json({
                 success: false,
                 message: "Error starting the session.",
@@ -209,7 +210,7 @@ class SessionController {
                     .json({ success: false, message: error.message });
             }
 
-            logger.error({ error }, `Error actualizando metadata ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error actualizando metadata ${sessionId}`);
             res.status(500).json({ success: false, error: error.message });
         }
     }
@@ -243,9 +244,7 @@ class SessionController {
             const result = await session.sendMessage(number, message);
             res.status(200).json({ success: true, result });
         } catch (error) {
-            console.log(error);
-
-            logger.error({ error }, `Error sending message ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sending message ${sessionId}`);
             // Forward Meta's raw error payload (e.g. code 131047 "re-engagement
             // message" when outside the 24h customer service window) so callers
             // upstream (olimpochat backend) can distinguish this case from a
@@ -304,7 +303,7 @@ class SessionController {
             );
             res.status(200).json({ success: true, result });
         } catch (error) {
-            logger.error({ error }, `Error sending image ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sending image ${sessionId}`);
             res.status(500).json({ success: false, error: error.message });
         } finally {
             await fs.unlink(file.path).catch(() => {});
@@ -354,7 +353,7 @@ class SessionController {
             );
             res.status(200).json({ success: true, result });
         } catch (error) {
-            logger.error({ error }, `Error sending video ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sending video ${sessionId}`);
             res.status(500).json({ success: false, error: error.message });
         } finally {
             await fs.unlink(file.path).catch(() => {});
@@ -401,7 +400,7 @@ class SessionController {
             );
             res.status(200).json({ success: true, result });
         } catch (error) {
-            logger.error({ error }, `Error sending audio ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sending audio ${sessionId}`);
             res.status(500).json({ success: false, error: error.message });
         } finally {
             await fs.unlink(file.path).catch(() => {});
@@ -450,7 +449,7 @@ class SessionController {
             );
             res.status(200).json({ success: true, result });
         } catch (error) {
-            logger.error({ error }, `Error sending document ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sending document ${sessionId}`);
             res.status(500).json({ success: false, error: error.message });
         } finally {
             await fs.unlink(file.path).catch(() => {});
@@ -506,7 +505,7 @@ class SessionController {
             });
         } catch (error) {
             logger.error(
-                { error },
+                { error: errorDetails(error) },
                 `Error sending button message from ${sessionId}`
             );
             res.status(500).json({
@@ -565,7 +564,7 @@ class SessionController {
             );
             res.status(200).json({ success: true, result });
         } catch (error) {
-            logger.error({ error }, `Error sending list ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sending list ${sessionId}`);
             res.status(500).json({ success: false, error: error.message });
         }
     }
@@ -604,7 +603,7 @@ class SessionController {
             const templates = await session.getTemplates();
             res.status(200).json({ success: true, data: templates });
         } catch (error) {
-            logger.error({ error }, `Error getTemplates ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error getTemplates ${sessionId}`);
             res.status(error.response?.status || 500).json({
                 success: false,
                 message: error.response?.data?.error?.message || error.message,
@@ -640,7 +639,7 @@ class SessionController {
             const result = await session.submitTemplate(templateData);
             res.status(200).json({ success: true, data: result });
         } catch (error) {
-            logger.error({ error }, `Error submitTemplate ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error submitTemplate ${sessionId}`);
             res.status(error.response?.status || 500).json({
                 success: false,
                 message: error.response?.data?.error?.message || error.message,
@@ -677,7 +676,7 @@ class SessionController {
             const result = await session.deleteTemplate(templateName, templateId);
             res.status(200).json({ success: true, data: result });
         } catch (error) {
-            logger.error({ error }, `Error deleteTemplate ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error deleteTemplate ${sessionId}`);
             res.status(error.response?.status || 500).json({
                 success: false,
                 message: error.response?.data?.error?.message || error.message,
@@ -719,7 +718,7 @@ class SessionController {
             const result = await session.sendTemplate(number, templateName, language, variables || {}, header || null);
             res.status(200).json({ success: true, result });
         } catch (error) {
-            logger.error({ error }, `Error sendTemplate ${sessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error sendTemplate ${sessionId}`);
             res.status(error.response?.status || 500).json({
                 success: false,
                 message: error.response?.data?.error?.message || error.message,
@@ -781,7 +780,7 @@ class SessionController {
 
             res.status(200).json({ success: true, ...result });
         } catch (error) {
-            logger.error({ error }, `Error migrando sesión ${sessionId} -> ${newSessionId}`);
+            logger.error({ error: errorDetails(error) }, `Error migrando sesión ${sessionId} -> ${newSessionId}`);
             res.status(500).json({ success: false, error: error.message });
         }
     }

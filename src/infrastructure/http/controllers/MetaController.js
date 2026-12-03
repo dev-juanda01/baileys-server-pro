@@ -1,5 +1,6 @@
 import SessionService from "../../../domain/services/SessionService.js";
 import logger from "../../../shared/logger.js";
+import { errorDetails } from "../../../shared/errorDetails.js";
 
 class MetaController {
     verify = (req, res) => {
@@ -54,7 +55,7 @@ class MetaController {
                 }
             }
         } catch (error) {
-            logger.error({ error }, "Error Meta Webhook");
+            logger.error({ error: errorDetails(error) }, "Error Meta Webhook");
         }
     };
 
