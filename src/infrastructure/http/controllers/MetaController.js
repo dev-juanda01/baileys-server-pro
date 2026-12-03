@@ -2,7 +2,7 @@ import SessionService from "../../../domain/services/SessionService.js";
 import logger from "../../../shared/logger.js";
 import { errorDetails } from "../../../shared/errorDetails.js";
 
-class MetaController {
+export class MetaController {
     verify = (req, res) => {
         const mode = req.query["hub.mode"];
         const token = req.query["hub.verify_token"];
@@ -40,6 +40,16 @@ class MetaController {
                             }
                         }
 
+                        // Meta accepts a send and reports a failed delivery only here, later.
+                        if (change.value.statuses) {
+                            for (const failure of MetaController.failedStatuses(change.value)) {
+                                logger.warn(
+                                    { failure },
+                                    `[Meta] Entrega fallida a ${failure.recipient}: ${failure.errors.map((e) => `${e.code} ${e.title}`).join(" · ")}`
+                                );
+                            }
+                        }
+
                         // Cambios de estado de templates HSM
                         if (change.field === "message_template_status_update") {
                             const session = this.findSessionByAccountId(entry.id);
@@ -58,6 +68,28 @@ class MetaController {
             logger.error({ error: errorDetails(error) }, "Error Meta Webhook");
         }
     };
+
+    /**
+     * Failed delivery statuses of a webhook change, reduced to what explains the
+     * failure. Delivered/read statuses are skipped: they are the normal path.
+     * @param {object} value - change.value of the Meta webhook.
+     * @returns {Array<{message_id: string, recipient: string, phone_number_id: ?string, errors: Array<object>}>}
+     */
+    static failedStatuses(value) {
+        return (value?.statuses ?? [])
+            .filter((status) => status.status === "failed")
+            .map((status) => ({
+                message_id: status.id,
+                recipient: status.recipient_id || status.recipient_user_id || status.recipient?.user_id || "desconocido",
+                phone_number_id: value.metadata?.phone_number_id ?? null,
+                errors: (status.errors ?? []).map((error) => ({
+                    code: error.code,
+                    title: error.title,
+                    message: error.message,
+                    details: error.error_data?.details,
+                })),
+            }));
+    }
 
     /**
      * Busca la sesión activa cuyo metaConfig.accountId coincide con el WABA ID del evento.
